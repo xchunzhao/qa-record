@@ -1,0 +1,65 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+import { CHROMIUM_ARGS, IGNORE_DEFAULT_ARGS } from './browser.js';
+import { GLOBAL_DIR } from './config.js';
+import { attachBadge } from './recorder/badge.js';
+import { attachKeyboard } from './recorder/keyboard.js';
+import { attachRecorder, renderSpec } from './recorder/sink.js';
+import { trackPages } from './util/wait-closed.js';
+import type { Config, DetectedBrowser } from './types.js';
+
+interface RecordDeps {
+  caseId: string;
+  config: Config;
+  browser: DetectedBrowser;
+  authPath: string;
+}
+
+export async function doRecord({ caseId, config, browser, authPath }: RecordDeps): Promise<void> {
+  const outDir = path.join(GLOBAL_DIR, 'tests');
+  fs.mkdirSync(outDir, { recursive: true });
+  const output = path.join(outDir, `${caseId}.spec.ts`);
+
+  console.log(`\n🎬 开始录制 test case: ${caseId}`);
+  console.log(`   浏览器打开即已登录，请开始操作。关闭浏览器 = 结束录制。`);
+  console.log(`   脚本会保存到: ${output}\n`);
+
+  const channel = browser.channel;
+  const executablePath = browser.executablePath;
+
+  const b = await chromium.launch({
+    channel,
+    executablePath,
+    headless: false,
+    args: CHROMIUM_ARGS,
+    ignoreDefaultArgs: IGNORE_DEFAULT_ARGS,
+  });
+  const context = await b.newContext({
+    viewport: null,
+    storageState: fs.existsSync(authPath) ? authPath : undefined,
+  });
+
+  await attachBadge(context, caseId);
+  const actions: string[] = [];
+  await attachKeyboard(context, actions);
+  await attachRecorder(context, actions);
+
+  const tracker = trackPages(context);
+  const page = await context.newPage();
+  tracker.add(page);
+  await page.goto(config.baseURL);
+
+  await tracker.wait();
+  try {
+    await b.close();
+  } catch {
+    /* ignore */
+  }
+
+  const spec = renderSpec(actions, { caseId, baseURL: config.baseURL, channel });
+  fs.writeFileSync(output, spec);
+
+  console.log(`\n✅ 完成！交付这个文件（把它发给开发）：`);
+  console.log(`   ${output}`);
+}

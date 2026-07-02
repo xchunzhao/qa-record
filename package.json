@@ -1,0 +1,27 @@
+{
+  "name": "qa-record",
+  "version": "0.2.0",
+  "description": "薄壳包装 playwright codegen，让 tester 一条命令录制 test case",
+  "bin": {
+    "qa-record": "./dist/qa-record.js"
+  },
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "bun build src/cli.ts --target=node --format=cjs --outfile=dist/qa-record.js --external playwright-core",
+    "dev": "npm run build && node dist/qa-record.js",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {
+    "playwright-core": "^1.48.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+auth.json
+.qa-record-auth.json
+.qa-record-profile/
+tests/
+*.log
+.DS_Store
+qa.config.js
+qa-record.tgz
