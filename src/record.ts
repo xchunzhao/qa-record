@@ -19,7 +19,23 @@ interface RecordDeps {
 export async function doRecord({ caseId, config, browser, authPath }: RecordDeps): Promise<void> {
   const outDir = path.join(GLOBAL_DIR, 'tests');
   fs.mkdirSync(outDir, { recursive: true });
-  const output = path.join(outDir, `${caseId}.spec.ts`);
+
+  const fileStamp = (() => {
+    const d = new Date();
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  })();
+  let output = path.join(outDir, `${caseId}-${fileStamp}.spec.ts`);
+  // 双保险：秒级戳天然不撞；万一撞了自动加 -2/-3，绝不覆盖
+  if (fs.existsSync(output)) {
+    for (let i = 2; i < 1000; i++) {
+      const candidate = path.join(outDir, `${caseId}-${fileStamp}-${i}.spec.ts`);
+      if (!fs.existsSync(candidate)) {
+        output = candidate;
+        break;
+      }
+    }
+  }
 
   console.log(`\n🎬 开始录制 test case: ${caseId}`);
   console.log(`   浏览器打开即已登录，请开始操作。关闭浏览器 = 结束录制。`);
@@ -58,7 +74,7 @@ export async function doRecord({ caseId, config, browser, authPath }: RecordDeps
   }
 
   const spec = renderSpec(actions, { caseId, baseURL: config.baseURL, channel });
-  fs.writeFileSync(output, spec);
+  fs.writeFileSync(output, spec, { flag: 'wx' });
 
   console.log(`\n✅ 完成！交付这个文件（把它发给开发）：`);
   console.log(`   ${output}`);

@@ -12,6 +12,7 @@
     "build": "bun build src/cli.ts --target=node --format=cjs --outfile=dist/qa-record.js --external playwright-core",
     "dev": "npm run build && node dist/qa-record.js",
     "typecheck": "tsc --noEmit",
+    "pack:tgz": "npm run build && npm ci --omit=dev && rm -f qa-record.tgz && tar -czf qa-record.tgz dist/ node_modules/ package.json && npm install",
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
