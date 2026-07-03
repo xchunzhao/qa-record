@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { CHROMIUM_ARGS, IGNORE_DEFAULT_ARGS } from './browser.js';
@@ -54,6 +55,33 @@ export async function doRecord({ caseId, config, browser, authPath }: RecordDeps
   const context = await b.newContext({
     viewport: null,
     storageState: fs.existsSync(authPath) ? authPath : undefined,
+  });
+
+  // Playwright launch 会强制走 CDP setDownloadBehavior=allowAndName，把下载塞进
+  // 临时目录、用 GUID 命名——浏览器下载栏显示的 UUID 改不掉（Playwright 官方行为）。
+  // 我们能做的：监听 download 事件把文件另存到 ~/Downloads 用真实文件名，并在
+  // 终端打印路径告诉用户去哪儿开。下载栏里 "Open file" 依旧打不开，认了。
+  const downloadsDir = path.join(os.homedir(), 'Downloads');
+  fs.mkdirSync(downloadsDir, { recursive: true });
+  const uniqueTarget = (name: string): string => {
+    const ext = path.extname(name);
+    const base = path.basename(name, ext);
+    let candidate = path.join(downloadsDir, name);
+    for (let i = 1; fs.existsSync(candidate); i++) {
+      candidate = path.join(downloadsDir, `${base} (${i})${ext}`);
+    }
+    return candidate;
+  };
+  context.on('page', (p) => {
+    p.on('download', async (dl) => {
+      try {
+        const target = uniqueTarget(dl.suggestedFilename());
+        await dl.saveAs(target);
+        console.log(`\n📥 已下载: ${target}`);
+      } catch {
+        /* 页面被关或下载被取消，忽略 */
+      }
+    });
   });
 
   await attachBadge(context, caseId);
