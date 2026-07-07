@@ -161,4 +161,4 @@ qa-record <test-case-id> --relogin
 
 ---
 
-有问题找 维护者。别自己改 `qa.config.js` 之外的文件。
+有问题找工具维护者。别自己改 `qa.config.js` 之外的文件。

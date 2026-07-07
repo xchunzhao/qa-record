@@ -118,7 +118,6 @@ module.exports = {
 
 ## 维护者交接
 
-- 联系过的原作者：维护者
 - 用户群：Societas 项目 tester
 - 部署目标：`~/.qa-record/`（Mac/Linux）、`%USERPROFILE%\.qa-record\`（Windows）
 - 遇到 Playwright 升级破坏 recorder API，优先看 `src/recorder/sink.ts` 里的 `_enableRecorder` 调用
